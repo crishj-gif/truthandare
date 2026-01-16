@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truth or Dare - Ultimate Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #0f172a;
+            color: white;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .brand-font {
+            font-family: 'Montserrat', sans-serif;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop-in {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(56, 189, 248, 0.2); }
+            50% { box-shadow: 0 0 40px rgba(56, 189, 248, 0.5); }
+        }
+        .glow-truth { animation: pulse-glow 2s infinite; }
+
+        @keyframes pulse-glow-red {
+            0%, 100% { box-shadow: 0 0 20px rgba(244, 63, 94, 0.2); }
+            50% { box-shadow: 0 0 40px rgba(244, 63, 94, 0.5); }
+        }
+        .glow-dare { animation: pulse-glow-red 2s infinite; }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 min-h-screen flex items-center justify-center p-4">
+
+    <!-- App Container -->
+    <div class="w-full max-w-md md:max-w-2xl bg-slate-900/80 rounded-3xl shadow-2xl border border-slate-700 overflow-hidden relative min-h-[600px] flex flex-col">
+        
+        <!-- Background Decor -->
+        <div class="absolute top-[-50px] left-[-50px] w-40 h-40 bg-sky-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+        <div class="absolute bottom-[-50px] right-[-50px] w-40 h-40 bg-rose-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+
+        <!-- ================= SETUP SCREEN ================= -->
+        <div id="setup-screen" class="flex flex-col h-full w-full absolute inset-0 transition-transform duration-500 ease-in-out z-20 bg-slate-900">
+            
+            <!-- Header -->
+            <div class="p-6 text-center border-b border-slate-700/50 bg-slate-800/50">
+                <h1 class="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-rose-400">
+                    Truth <span class="text-white text-xl font-light">&</span> Dare
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">Thiết lập bộ câu hỏi của bạn</p>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-6 pb-2">
+                <div class="relative group">
+                    <input type="text" id="new-item-input" 
+                        class="w-full bg-slate-800 text-white border border-slate-600 rounded-xl px-4 py-4 pl-12 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-all placeholder-slate-500 shadow-inner"
+                        placeholder="Nhập nội dung câu hỏi..."
+                        onkeypress="handleEnter(event)">
+                    <i class="fas fa-pen absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500 group-focus-within:text-sky-400 transition-colors"></i>
+                </div>
+
+                <div class="flex gap-3 mt-4">
+                    <button onclick="addItem('truths')" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-sky-900/50 transition-all active:scale-95 flex items-center justify-center gap-2 group">
+                        <i class="fas fa-plus group-hover:rotate-90 transition-transform"></i> THẬT
+                    </button>
+                    <button onclick="addItem('dares')" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-rose-900/50 transition-all active:scale-95 flex items-center justify-center gap-2 group">
+                        <i class="fas fa-plus group-hover:rotate-90 transition-transform"></i> THÁCH
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="flex px-6 mt-2 border-b border-slate-700">
+                <button onclick="setFilter('all')" id="tab-all" class="flex-1 pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-white transition-all">Tất cả</button>
+                <button onclick="setFilter('truth')" id="tab-truth" class="flex-1 pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-sky-400 transition-all">Thật</button>
+                <button onclick="setFilter('dare')" id="tab-dare" class="flex-1 pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-rose-400 transition-all">Thách</button>
+            </div>
+
+            <!-- List Area -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar" id="list-container">
+                <!-- Items will be injected here via JS -->
+            </div>
+
+            <!-- Start Button -->
+            <div class="p-6 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+                <button onclick="startGame()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white text-lg font-bold py-4 rounded-2xl shadow-lg shadow-emerald-900/50 transform transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-3">
+                    BẮT ĐẦU CHƠI <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= PLAY SCREEN ================= -->
+        <div id="play-screen" class="flex flex-col h-full w-full absolute inset-0 translate-x-full transition-transform duration-500 ease-in-out z-30 bg-slate-900">
+            
+            <!-- Play Header -->
+            <div class="absolute top-0 left-0 w-full p-4 flex justify-between items-center z-10">
+                <button onclick="stopGame()" class="bg-slate-800/80 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-full backdrop-blur-md text-sm font-semibold transition-colors border border-slate-600">
+                    <i class="fas fa-chevron-left mr-1"></i> Thiết lập
+                </button>
+                <div class="text-slate-500 text-xs font-mono uppercase tracking-widest">Game Mode</div>
+            </div>
+
+            <!-- Main Card Area -->
+            <div class="flex-1 flex items-center justify-center p-8 relative">
+                
+                <!-- The Card -->
+                <div id="game-card" class="glass-panel w-full aspect-[4/3] max-w-sm rounded-3xl p-8 flex flex-col items-center justify-center text-center shadow-2xl transition-all duration-500 border-t border-white/10 relative overflow-hidden group">
+                    
+                    <!-- Icon Background -->
+                    <div id="card-icon-bg" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-[150px] opacity-5 pointer-events-none transition-colors duration-500 text-slate-500">
+                        <i class="fas fa-question"></i>
+                    </div>
+
+                    <!-- Badge -->
+                    <span id="card-badge" class="px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6 bg-slate-700 text-slate-300 transition-colors duration-300">
+                        Sẵn sàng?
+                    </span>
+
+                    <!-- Content -->
+                    <h2 id="card-content" class="text-2xl md:text-3xl font-bold leading-relaxed break-words text-slate-100 drop-shadow-md">
+                        Chọn một lá bài bên dưới để bắt đầu!
+                    </h2>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="p-8 pb-12 bg-slate-800/30 backdrop-blur-sm border-t border-slate-700/30">
+                <div class="grid grid-cols-2 gap-6 max-w-md mx-auto">
+                    <button onclick="pick('truth')" class="group relative overflow-hidden bg-sky-600 hover:bg-sky-500 rounded-2xl p-6 transition-all shadow-lg shadow-sky-900/40 hover:-translate-y-1 active:translate-y-0 active:opacity-90">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                        <div class="relative z-10 flex flex-col items-center">
+                            <i class="fas fa-heart text-3xl mb-2 text-sky-200 group-hover:scale-110 transition-transform"></i>
+                            <span class="text-xl font-extrabold tracking-wide">THẬT</span>
+                        </div>
+                    </button>
+
+                    <button onclick="pick('dare')" class="group relative overflow-hidden bg-rose-600 hover:bg-rose-500 rounded-2xl p-6 transition-all shadow-lg shadow-rose-900/40 hover:-translate-y-1 active:translate-y-0 active:opacity-90">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+                        <div class="relative z-10 flex flex-col items-center">
+                            <i class="fas fa-fire text-3xl mb-2 text-rose-200 group-hover:scale-110 transition-transform"></i>
+                            <span class="text-xl font-extrabold tracking-wide">THÁCH</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-2xl border border-slate-600 flex items-center gap-3 opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        <i class="fas fa-info-circle text-sky-400"></i>
+        <span id="toast-msg" class="text-sm font-medium">Notification</span>
+    </div>
+
+    <script>
+        // --- DATA MANAGEMENT ---
+        const DEFAULT_DATA = {
+            truths: [
+                "Ai là người bạn ghét nhất trong phòng này?",
+                "Bạn đã từng nói dối bố mẹ điều gì kinh khủng nhất?",
+                "Nếu phải hôn một người trong nhóm này, bạn chọn ai?",
+                "Mật khẩu điện thoại của bạn là gì?",
+                "Điều xấu hổ nhất bạn từng làm trước đám đông là gì?",
+                "Bạn đã bao giờ 'crush' người yêu của bạn thân chưa?"
+            ],
+            dares: [
+                "Hít đất 10 cái ngay lập tức.",
+                "Để người bên phải đăng một status bất kỳ lên Facebook của bạn.",
+                "Gọi điện cho người yêu cũ và hát chúc mừng sinh nhật.",
+                "Giả làm chó sủa gâu gâu trong 1 phút.",
+                "Uống hết ly nước trong một hơi.",
+                "Để mọi người xem lịch sử duyệt web của bạn trong 1 phút."
+            ]
+        };
+
+        let appData = JSON.parse(localStorage.getItem('tod_data')) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+        let currentFilter = 'all';
+
+        // --- SETUP FUNCTIONS ---
+
+        function saveData() {
+            localStorage.setItem('tod_data', JSON.stringify(appData));
+        }
+
+        function renderList() {
+            const container = document.getElementById('list-container');
+            container.innerHTML = '';
+
+            let itemsToRender = [];
+            
+            if (currentFilter === 'all' || currentFilter === 'truth') {
+                appData.truths.forEach((text, index) => itemsToRender.push({ type: 'truth', text, index }));
+            }
+            if (currentFilter === 'all' || currentFilter === 'dare') {
+                appData.dares.forEach((text, index) => itemsToRender.push({ type: 'dare', text, index }));
+            }
+
+            // Nếu không có dữ liệu
+            if (itemsToRender.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-slate-500 mt-10 opacity-60">
+                        <i class="fas fa-ghost text-4xl mb-3"></i>
+                        <p>Chưa có câu hỏi nào.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            itemsToRender.forEach((item, displayIndex) => {
+                const el = document.createElement('div');
+                const isTruth = item.type === 'truth';
+                const badgeColor = isTruth ? 'text-sky-400 bg-sky-400/10 border-sky-400/20' : 'text-rose-400 bg-rose-400/10 border-rose-400/20';
+                const badgeText = isTruth ? 'THẬT' : 'THÁCH';
+                
+                el.className = 'group flex items-center bg-slate-800 border border-slate-700/50 rounded-xl p-3 hover:bg-slate-750 transition-all pop-in';
+                el.style.animationDelay = `${displayIndex * 0.05}s`;
+                
+                el.innerHTML = `
+                    <span class="text-xs font-bold px-2 py-1 rounded border ${badgeColor} mr-3 min-w-[55px] text-center select-none">${badgeText}</span>
+                    <span class="flex-1 text-slate-200 text-sm font-medium truncate pr-2">${item.text}</span>
+                    <button onclick="deleteItem('${item.type}', ${item.index})" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-rose-500/20 hover:text-rose-500 transition-colors">
+                        <i class="fas fa-trash-alt text-xs"></i>
+                    </button>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function addItem(type) {
+            const input = document.getElementById('new-item-input');
+            const text = input.value.trim();
+
+            if (!text) {
+                showToast("Vui lòng nhập nội dung câu hỏi!");
+                input.focus();
+                return;
+            }
+
+            if (type === 'truths') {
+                appData.truths.push(text);
+                showToast("Đã thêm câu hỏi THẬT", "success");
+            } else {
+                appData.dares.push(text);
+                showToast("Đã thêm câu hỏi THÁCH", "success");
+            }
+
+            saveData();
+            input.value = '';
+            input.focus();
+            renderList();
+        }
+
+        function deleteItem(type, realIndex) {
+            if (type === 'truth') {
+                appData.truths.splice(realIndex, 1);
+            } else {
+                appData.dares.splice(realIndex, 1);
+            }
+            saveData();
+            renderList();
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter') {
+                // Mặc định Enter sẽ thêm vào Truth, hoặc có thể làm 1 logic thông minh hơn
+                // Ở đây ta chỉ focus, để người dùng click button cho chính xác
+                document.querySelector('button').focus();
+            }
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            
+            // Update UI tabs
+            ['all', 'truth', 'dare'].forEach(f => {
+                const btn = document.getElementById(`tab-${f}`);
+                if (f === filter) {
+                    btn.classList.remove('border-transparent', 'text-slate-400');
+                    if(f === 'all') btn.classList.add('border-white', 'text-white');
+                    if(f === 'truth') btn.classList.add('border-sky-500', 'text-sky-400');
+                    if(f === 'dare') btn.classList.add('border-rose-500', 'text-rose-400');
+                } else {
+                    btn.classList.add('border-transparent', 'text-slate-400');
+                    btn.classList.remove('border-white', 'text-white', 'border-sky-500', 'text-sky-400', 'border-rose-500', 'text-rose-400');
+                }
+            });
+
+            renderList();
+        }
+
+        // --- GAME FUNCTIONS ---
+
+        function startGame() {
+            if (appData.truths.length === 0 && appData.dares.length === 0) {
+                showToast("Cần ít nhất 1 câu hỏi để chơi!");
+                return;
+            }
+            
+            document.getElementById('setup-screen').style.transform = 'translateX(-100%)';
+            document.getElementById('play-screen').style.transform = 'translateX(0)';
+            
+            // Reset card state
+            const card = document.getElementById('game-card');
+            const badge = document.getElementById('card-badge');
+            const content = document.getElementById('card-content');
+            const iconBg = document.getElementById('card-icon-bg');
+
+            card.className = "glass-panel w-full aspect-[4/3] max-w-sm rounded-3xl p-8 flex flex-col items-center justify-center text-center shadow-2xl transition-all duration-500 border-t border-white/10 relative overflow-hidden";
+            badge.className = "px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6 bg-slate-700 text-slate-300";
+            badge.innerText = "Sẵn sàng?";
+            content.innerText = "Chọn một lá bài bên dưới để bắt đầu!";
+            iconBg.innerHTML = '<i class="fas fa-gamepad"></i>';
+            iconBg.className = "absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-[150px] opacity-5 pointer-events-none text-slate-500";
+        }
+
+        function stopGame() {
+            document.getElementById('setup-screen').style.transform = 'translateX(0)';
+            document.getElementById('play-screen').style.transform = 'translateX(100%)';
+        }
+
+        function pick(type) {
+            const list = type === 'truth' ? appData.truths : appData.dares;
+            
+            if (list.length === 0) {
+                showToast(`Hết câu hỏi ${type === 'truth' ? 'Thật' : 'Thách'} rồi!`);
+                return;
+            }
+
+            const card = document.getElementById('game-card');
+            const content = document.getElementById('card-content');
+            const badge = document.getElementById('card-badge');
+            const iconBg = document.getElementById('card-icon-bg');
+
+            // 1. Animation State (Loading)
+            card.style.transform = "scale(0.95)";
+            content.style.opacity = "0";
+            
+            setTimeout(() => {
+                // 2. Logic Random
+                const randomText = list[Math.floor(Math.random() * list.length)];
+                
+                // 3. Update Colors & Text
+                content.innerText = randomText;
+                content.style.opacity = "1";
+                card.style.transform = "scale(1)";
+
+                if (type === 'truth') {
+                    card.classList.remove('glow-dare');
+                    card.classList.add('glow-truth');
+                    card.style.borderColor = "rgba(56, 189, 248, 0.5)";
+                    badge.className = "px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6 bg-sky-500 text-white shadow-lg shadow-sky-500/50";
+                    badge.innerText = "Sự Thật";
+                    iconBg.innerHTML = '<i class="fas fa-heart"></i>';
+                    iconBg.className = "absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-[180px] opacity-10 pointer-events-none text-sky-500 transition-all duration-500";
+                } else {
+                    card.classList.remove('glow-truth');
+                    card.classList.add('glow-dare');
+                    card.style.borderColor = "rgba(244, 63, 94, 0.5)";
+                    badge.className = "px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-6 bg-rose-500 text-white shadow-lg shadow-rose-500/50";
+                    badge.innerText = "Thử Thách";
+                    iconBg.innerHTML = '<i class="fas fa-fire"></i>';
+                    iconBg.className = "absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-[180px] opacity-10 pointer-events-none text-rose-500 transition-all duration-500";
+                }
+
+            }, 200);
+        }
+
+        // --- UTILS ---
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            
+            msgEl.innerText = message;
+            toast.style.opacity = '1';
+            toast.style.bottom = '40px'; // Slide up effect
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.bottom = '10px';
+            }, 3000);
+        }
+
+        // Init
+        renderList();
+        setFilter('all');
+
+    </script>
+</body>
+</html>
